@@ -7,8 +7,8 @@
 <meta name="robots" content="noindex">
 <meta name="description" content="Drive a detailed Suzuki Ignis on a virtual course or place it on a real surface with mobile AR.">
 <title>Ignis Drive | Suzuki Ignis in AR</title>
-<link rel="stylesheet" href="drive.css?v=4">
-<script type="module" src="app.js?v=5"></script>
+<link rel="stylesheet" href="drive.css?v=6">
+<script type="module" src="app.js?v=6"></script>
 </head>
 <body>
 <div id="experience">
@@ -48,7 +48,11 @@
     <aside class="settings" aria-label="Camera and placement">
       <button id="reset" type="button" disabled>Reset car</button>
       <button id="enable-tilt" type="button" hidden>Enable tilt</button>
-      <button id="camera" type="button" disabled>Chase camera</button>
+      <select id="camera" aria-label="Camera mode" disabled>
+        <option value="chase">Chase camera</option>
+        <option value="close">Close chase</option>
+        <option value="orbit">Orbit camera</option>
+      </select>
       <label id="length-label" hidden>Car length
         <select id="length">
           <option value="0.15">15 cm</option>

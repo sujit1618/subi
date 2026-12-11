@@ -104,7 +104,7 @@ function buildCourse(course) {
     return group;
 }
 
-export function createScene(host) {
+export function createScene(host,cameraView) {
     const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'high-performance'});
     const scene=new T.Scene();
     renderer.setClearColor(0,0);
@@ -151,7 +151,7 @@ export function createScene(host) {
     });
     let wheels=[];
     const ready=gltfPromise.then(value=>{wheels=value;});
-    let ar=false,placed=false,angle=0,zoom=false,hit=null,viewYaw=0;
+    let ar=false,placed=false,angle=0,hit=null,viewYaw=0;
     const xrContext={session:null,source:null};
     function resize() {
         if(ar) return;
@@ -231,12 +231,20 @@ export function createScene(host) {
             body.rotation.y=car.heading;
             body.scale.setScalar(3.7/.06815);
             contact.scale.setScalar(1);
-            const behind=zoom?5.4:8.6,up=zoom?2.65:4.2;
-            const side=zoom?1.45:0.6;
-            const sx=Math.sin(car.heading),sz=Math.cos(car.heading);
-            viewPos.set(car.x-sx*behind+sz*side,up,car.z-sz*behind-sx*side);
-            delta.set(car.x+sx*1.45,1.13,car.z+sz*1.45);
-            const blend=snap?1:1-Math.exp(-dt*5.6);
+            const orbit=cameraView.mode==='orbit',close=cameraView.mode==='close';
+            const heading=orbit?cameraView.yaw:car.heading;
+            const sx=Math.sin(heading),sz=Math.cos(heading);
+            if(orbit) {
+                const distance=8.6,ground=distance*Math.cos(cameraView.pitch);
+                viewPos.set(car.x-sx*ground,1.05+distance*Math.sin(cameraView.pitch),car.z-sz*ground);
+                delta.set(car.x,1.05,car.z);
+            } else {
+                const behind=close?5.4:8.6,up=close?2.65:4.2;
+                const side=close?1.45:.6;
+                viewPos.set(car.x-sx*behind+sz*side,up,car.z-sz*behind-sx*side);
+                delta.set(car.x+sx*1.45,1.13,car.z+sz*1.45);
+            }
+            const blend=snap?1:1-Math.exp(-dt*(orbit?18:5.6));
             camera.position.lerp(viewPos,blend);
             chaseTarget.lerp(delta,blend);
             camera.lookAt(chaseTarget);
@@ -252,5 +260,5 @@ export function createScene(host) {
     }
     setCourse(courses.oval);
     return {renderer,ready,mode,updateXR,place,openPlacement,render,xrContext,setCourse,
-            toggleCamera(){zoom=!zoom;return zoom;},resetCamera(){snap=true;}};
+            resetCamera(){snap=true;}};
 }

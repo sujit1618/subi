@@ -82,3 +82,8 @@ footer{position:absolute;bottom:max(23px,env(safe-area-inset-bottom));left:max(2
 @media(max-height:470px){#track-map{display:none}}
 
 #enable-tilt{position:absolute;right:0;bottom:calc(100% + 8px)}
+
+#camera{pointer-events:auto;min-height:42px;padding:8px 10px;border-radius:9px;background:var(--metal);border:1px solid var(--edge);font:inherit;font-size:.92rem;font-weight:690}
+#view.orbit-active canvas{cursor:grab}
+#view.orbit-dragging canvas{cursor:grabbing}
+@media(max-width:650px){#camera{min-height:39px;padding:7px 8px;font-size:.82rem}}

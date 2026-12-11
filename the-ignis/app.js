@@ -1,8 +1,9 @@
 import {courses} from './courses.mjs';
 import {pose,step} from './physics.mjs?v=4';
-import {createScene} from './scene.js?v=5';
-import {createBasic} from './basic.js?v=5';
+import {createScene} from './scene.js?v=6';
+import {createBasic} from './basic.js?v=6';
 import {createSteeringAssist,deviceQuaternion} from './steering-assist.mjs';
+import {createCameraView} from './camera-view.mjs';
 
 const byId=id=>document.getElementById(id);
 const host=byId('view'),overlay=byId('xr-ui'),status=byId('status'),mode=byId('mode');
@@ -19,6 +20,31 @@ const keyMap={ArrowUp:'gas',w:'gas',ArrowDown:'brake',s:'brake',' ':'brake',
 const note=message=>{if(status.textContent!==message) status.textContent=message;};
 let car=pose(...course.spawn),graphics,loaded=false,capable=false,supported=false,ar=false,placed=false,starting=false,previous=0;
 let session=null;
+const cameraView=createCameraView();
+camera.value=cameraView.mode;
+let orbitDrag=null;
+
+function clearOrbitDrag() {
+    const previous=orbitDrag;
+    orbitDrag=null;
+    host.classList.remove('orbit-dragging');
+    if(previous&&host.hasPointerCapture(previous.id)) host.releasePointerCapture(previous.id);
+}
+host.addEventListener('pointerdown',event=>{
+    if(ar||!loaded||cameraView.mode!=='orbit'||orbitDrag||event.button!==0) return;
+    orbitDrag={id:event.pointerId,x:event.clientX,y:event.clientY};
+    host.setPointerCapture(event.pointerId);
+    host.classList.add('orbit-dragging');
+});
+host.addEventListener('pointermove',event=>{
+    if(orbitDrag?.id!==event.pointerId) return;
+    cameraView.drag(event.clientX-orbitDrag.x,event.clientY-orbitDrag.y);
+    orbitDrag.x=event.clientX;
+    orbitDrag.y=event.clientY;
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture']) {
+    host.addEventListener(type,event=>{if(orbitDrag?.id===event.pointerId) clearOrbitDrag();});
+}
 const steeringAssist=createSteeringAssist();
 const orientationAPI=window.DeviceOrientationEvent;
 const needsTiltPermission=typeof orientationAPI?.requestPermission==='function';
@@ -52,12 +78,13 @@ function showInput() {
     steeringAssist.setInput(input);
     for(const button of controls) button.dataset.active=String(Boolean(input[button.dataset.drive]));
 }
-function release() {keyboard.clear();touch.clear();showInput();}
+function release() {keyboard.clear();touch.clear();clearOrbitDrag();showInput();}
 function enableControls() {
     const canDrive=loaded&&(!ar||placed)&&!starting;
     for(const button of controls) button.disabled=!canDrive;
     reset.disabled=!loaded||starting||(ar&&!placed);
     camera.disabled=!loaded||ar;
+    camera.querySelector('[value=orbit]').disabled=Boolean(loaded&&graphics.canOrbit&&!graphics.canOrbit());
     track.disabled=!loaded||ar||starting;
     tiltButton.hidden=!loaded||ar||!needsTiltPermission||tiltEnabled;
 }
@@ -87,7 +114,7 @@ for(const button of controls) {
 }
 window.addEventListener('keydown',event=>{
     const key=event.key.length===1?event.key.toLowerCase():event.key;
-    if(!loaded||(ar&&!placed)||event.target instanceof HTMLSelectElement) return;
+    if(!loaded||(ar&&!placed)||(event.target instanceof HTMLSelectElement&&key.startsWith('Arrow'))) return;
     if(keyMap[key]&&!event.defaultPrevented) {
         event.preventDefault();
         keyboard.add(key);
@@ -111,7 +138,8 @@ function refreshModeAction() {
 }
 function courseNote() {
     const touchDevice=matchMedia('(pointer:coarse)').matches;
-    if(touchDevice&&tiltEnabled) note('Hold a turn button and tilt the phone the same way for a tighter turn.');
+    if(cameraView.mode==='orbit') note(touchDevice?'Swipe the scene to orbit.':'Drag the scene to orbit.');
+    else if(touchDevice&&tiltEnabled) note('Hold a turn button and tilt the phone the same way for a tighter turn.');
     else note(touchDevice?'Hold Drive and steer. Hold Brake to reverse.':'WASD or arrow keys to drive. Hold S or ↓ to reverse.');
 }
 function dashboard() {
@@ -176,6 +204,7 @@ function applyAR(enabled) {
     release();
     car=enabled?pose(0,0,0):pose(...course.spawn);
     document.body.classList.toggle('xr',enabled);
+    host.classList.toggle('orbit-active',!enabled&&cameraView.mode==='orbit');
     byId('scene-name').textContent=enabled?'SURFACE DRIVE':course.name.toUpperCase();
     placement.hidden=!enabled;
     lengthLabel.hidden=!enabled;
@@ -259,8 +288,13 @@ reset.addEventListener('click',()=>{
     }
     enableControls();
 });
-camera.addEventListener('click',()=>{
-    camera.textContent=graphics.toggleCamera()?'Close chase':'Chase camera';
+camera.addEventListener('change',()=>{
+    if(!loaded||ar) return;
+    clearOrbitDrag();
+    cameraView.select(camera.value,car.heading);
+    host.classList.toggle('orbit-active',cameraView.mode==='orbit');
+    graphics.resetCamera();
+    courseNote();
 });
 length.addEventListener('change',()=>{car.speed=0;release();});
 track.addEventListener('change',()=>{
@@ -276,7 +310,7 @@ track.addEventListener('change',()=>{
 
 async function init() {
     try {
-        graphics=createScene(host);
+        graphics=createScene(host,cameraView);
         const xr=Boolean(window.isSecureContext&&navigator.xr);
         const xrCheck=xr?navigator.xr.isSessionSupported('immersive-ar').catch(()=>false):Promise.resolve(false);
         await graphics.ready;
@@ -289,7 +323,7 @@ async function init() {
         console.info('Using the basic driving view.',error);
         for(const canvas of host.querySelectorAll('canvas')) canvas.remove();
         try {
-            graphics=createBasic(host);
+            graphics=createBasic(host,cameraView);
             await graphics.ready;
             loaded=true;
             byId('poster').hidden=true;
