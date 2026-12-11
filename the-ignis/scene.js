@@ -143,7 +143,7 @@ export function createScene(host) {
             fragmentShader:'varying vec2 p;void main(){float d=dot(p,p);gl_FragColor=vec4(0.025,0.035,0.046,0.44*exp(-5.0*d));}'}));
     contact.rotation.x=-Math.PI/2;
     scene.add(contact);
-    const gltfPromise=new GLTFLoader().loadAsync('./Suzuki-Ignis-Full-Colour.glb?v=2').then(model=>{
+    const gltfPromise=new GLTFLoader().loadAsync('./Suzuki-Ignis-Full-Colour.glb?v=5').then(model=>{
         body.add(model.scene);
         return ['FL','FR','RL','RR'].map(key=>({
             front:key.startsWith('F'),steer:model.scene.getObjectByName('steer_'+key),roll:model.scene.getObjectByName('roll_'+key)
@@ -224,7 +224,7 @@ export function createScene(host) {
             const cs=Math.cos(angle),sn=Math.sin(angle);
             body.position.set(home.x+car.x*cs+car.z*sn,home.y,home.z-car.x*sn+car.z*cs);
             body.rotation.y=angle+car.heading;
-            body.scale.setScalar(length/.07527519);
+            body.scale.setScalar(length/.068188965);
             contact.scale.setScalar(length/3.7);
         } else {
             body.position.set(car.x,.035,car.z);

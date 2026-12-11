@@ -6,7 +6,7 @@ export function createBasic(host) {
     const context=canvas.getContext('2d');
     if(!context) throw Error('No browser rendering context.');
     const sprite=new Image();
-    sprite.src='./ignis-rear.webp?v=2';
+    sprite.src='./ignis-rear.webp?v=5';
     const ready=sprite.decode();
     let near=false,t=0;
     let course=courses.oval,objects=scenery(course);

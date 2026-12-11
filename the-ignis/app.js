@@ -1,7 +1,7 @@
 import {courses} from './courses.mjs';
 import {pose,step} from './physics.mjs?v=4';
-import {createScene} from './scene.js?v=4';
-import {createBasic} from './basic.js?v=3';
+import {createScene} from './scene.js?v=5';
+import {createBasic} from './basic.js?v=5';
 import {createSteeringAssist,deviceQuaternion} from './steering-assist.mjs';
 
 const byId=id=>document.getElementById(id);
