@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#131b22">
+<meta name="robots" content="noindex">
+<meta name="description" content="Drive a detailed Suzuki Ignis on a virtual course or place it on a real surface with mobile AR.">
+<title>Ignis Drive | Suzuki Ignis in AR</title>
+<link rel="stylesheet" href="drive.css?v=4">
+<script type="module" src="app.js?v=4"></script>
+</head>
+<body>
+<div id="experience">
+  <div id="view" aria-label="Driving view">
+    <img id="poster" src="ignis-poster.webp?v=2" alt="Full-colour Suzuki Ignis model">
+  </div>
+  <div id="xr-ui">
+    <header class="top">
+      <div class="identity">
+        <p id="scene-name">SUZUKI IGNIS</p>
+        <h1>Ignis Drive</h1>
+      </div>
+      <nav aria-label="Drive options">
+        <button id="mode" type="button" disabled>Checking AR…</button>
+        <a id="download" href="./Suzuki-Ignis-Full-Colour.glb?v=2" download>Download GLB</a>
+      </nav>
+    </header>
+    <section id="circuit-picker" aria-label="Circuit selection">
+      <label for="track">Circuit</label>
+      <select id="track" disabled>
+        <option value="oval">Practice Oval</option>
+        <option value="singapore">Singapore</option>
+        <option value="silverstone">Silverstone</option>
+        <option value="monaco">Monaco</option>
+        <option value="vegas">Las Vegas</option>
+      </select>
+      <canvas id="track-map" width="234" height="164" aria-hidden="true"></canvas>
+    </section>
+    <div class="dashboard" aria-label="Vehicle instruments">
+      <span id="gear">P</span>
+      <div><strong id="speed">0</strong><small id="unit">km/h</small></div>
+    </div>
+    <div id="placement" hidden>
+      <p id="placement-hint">Aim at a flat surface and move your phone slowly.</p>
+      <button id="place" type="button" disabled>Place car</button>
+    </div>
+    <aside class="settings" aria-label="Camera and placement">
+      <button id="reset" type="button" disabled>Reset car</button>
+      <button id="enable-tilt" type="button" hidden>Enable tilt</button>
+      <button id="camera" type="button" disabled>Chase camera</button>
+      <label id="length-label" hidden>Car length
+        <select id="length">
+          <option value="0.15">15 cm</option>
+          <option value="0.25" selected>25 cm</option>
+          <option value="0.40">40 cm</option>
+        </select>
+      </label>
+    </aside>
+    <footer>
+      <p id="status" role="status">Loading the Suzuki Ignis…</p>
+      <div class="controls" aria-label="Drive the Ignis">
+        <div class="cluster steer">
+          <button id="left" data-drive="left" type="button" aria-label="Steer left" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+          </button>
+          <button id="right" data-drive="right" type="button" aria-label="Steer right" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+          </button>
+        </div>
+        <div class="cluster pedals">
+          <button id="brake" data-drive="brake" type="button" disabled>Brake<br><span>Hold to reverse</span></button>
+          <button id="gas" data-drive="gas" type="button" disabled>Drive</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+</div>
+<noscript>This interactive model requires JavaScript.</noscript>
+</body>
+</html>
