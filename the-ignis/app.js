@@ -1,6 +1,6 @@
 import {courses} from './courses.mjs';
-import {pose,step} from './physics.mjs?v=6';
-import {createScene} from './scene.js?v=7';
+import {pose,step} from './physics.mjs?v=5';
+import {createScene} from './scene.js?v=6';
 import {createBasic} from './basic.js?v=6';
 import {createSteeringAssist,deviceQuaternion} from './steering-assist.mjs';
 import {createCameraView} from './camera-view.mjs';
@@ -8,7 +8,6 @@ import {createCameraView} from './camera-view.mjs';
 const byId=id=>document.getElementById(id);
 const host=byId('view'),overlay=byId('xr-ui'),status=byId('status'),mode=byId('mode');
 const placeButton=byId('place'),placement=byId('placement'),hint=byId('placement-hint');
-const markObstacle=byId('mark-obstacle');
 const reset=byId('reset'),camera=byId('camera'),length=byId('length'),lengthLabel=byId('length-label');
 const controls=[...document.querySelectorAll('[data-drive]')];
 const track=byId('track'),map=byId('track-map'),tiltButton=byId('enable-tilt');
@@ -83,7 +82,6 @@ function release() {keyboard.clear();touch.clear();clearOrbitDrag();showInput();
 function enableControls() {
     const canDrive=loaded&&(!ar||placed)&&!starting;
     for(const button of controls) button.disabled=!canDrive;
-    markObstacle.hidden=!ar||!placed;
     reset.disabled=!loaded||starting||(ar&&!placed);
     camera.disabled=!loaded||ar;
     camera.querySelector('[value=orbit]').disabled=Boolean(loaded&&graphics.canOrbit&&!graphics.canOrbit());
@@ -191,8 +189,7 @@ function frame(time,xrFrame) {
         }
         const screenAngle=window.screen.orientation?.angle??window.orientation??0;
         const steeringGain=steeringAssist.gain(orientation,source+':'+screenAngle);
-        const obstacles=ar?graphics.updateObstacles(xrFrame,time):undefined;
-        step(car,input,dt,{ar,length:Number(length.value),course,steeringGain,obstacles});
+        step(car,input,dt,{ar,length:Number(length.value),course,steeringGain});
     }
     graphics.render(car,Number(length.value),dt);
     dashboard();
@@ -223,16 +220,10 @@ function placeCar() {
     placed=true;
     car=pose(0,0,0);
     placement.hidden=true;
-    note('Scan nearby walls or aim at an object’s base and tap Mark obstacle.');
+    note('Hold a turn button and tilt the phone the same way for a tighter turn.');
     enableControls();
 }
 placeButton.addEventListener('click',placeCar);
-markObstacle.addEventListener('click',()=>{
-    if(!ar||!placed) return;
-    note(graphics.markObstacle()
-        ?'Barrier added. Reposition clears the barriers you marked.'
-        :'Point at the ground beside an object, then tap Mark obstacle.');
-});
 
 mode.addEventListener('click',async()=>{
     if(!capable||starting) return;
@@ -246,7 +237,7 @@ mode.addEventListener('click',async()=>{
     let created;
     try {
         created=await navigator.xr.requestSession('immersive-ar',{
-            requiredFeatures:['hit-test','dom-overlay'],optionalFeatures:['plane-detection'],domOverlay:{root:overlay}
+            requiredFeatures:['hit-test','dom-overlay'],domOverlay:{root:overlay}
         });
         session=created;
         created.addEventListener('end',finishSession,{once:true});
