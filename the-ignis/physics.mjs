@@ -1,3 +1,4 @@
+import {blocksMove} from './ar-collisions.mjs';
 import {MAX_STEERING_GAIN} from './steering-assist.mjs';
 import {courses,roadDistance} from './courses.mjs';
 const AR_DRIVE_RADIUS_METRES=12;
@@ -5,7 +6,7 @@ const climb=(value,target,delta)=>value+Math.max(-delta,Math.min(delta,target-va
 export function pose(x=-12,z=-11,heading=0) {
     return {x,z,heading,speed:0,steer:0,steeringGain:1,roll:0,reverseHold:0};
 }
-export function step(car,input,dt,{ar=false,length=.25,course=courses.oval,steeringGain=1}={}) {
+export function step(car,input,dt,{ar=false,length=.25,course=courses.oval,steeringGain=1,obstacles=[]}={}) {
     dt=Math.min(Math.max(0,dt),.05);
     const scale=ar?length/3.7:1;
     const forward=(ar?8:19)*scale;
@@ -23,15 +24,22 @@ export function step(car,input,dt,{ar=false,length=.25,course=courses.oval,steer
     else car.speed=climb(car.speed,0,dt*2.7*scale);
     if (!ar&&roadDistance(car.x,car.z,course)>course.width/2+.25) car.speed=climb(car.speed,Math.sign(car.speed)*Math.min(Math.abs(car.speed),5.8),dt*11);
     const wheelAngle=.49*car.steer*car.steeringGain/(1+Math.abs(car.speed)/(25*scale));
-    car.heading+=car.speed*Math.tan(wheelAngle)/(2.44*scale)*dt;
-    car.x+=Math.sin(car.heading)*car.speed*dt;
-    car.z+=Math.cos(car.heading)*car.speed*dt;
+    const heading=car.heading+car.speed*Math.tan(wheelAngle)/(2.44*scale)*dt;
+    let x=car.x+Math.sin(heading)*car.speed*dt;
+    let z=car.z+Math.cos(heading)*car.speed*dt;
     const radius=ar?AR_DRIVE_RADIUS_METRES:course.limit;
-    const distance=Math.hypot(car.x,car.z);
+    const distance=Math.hypot(x,z);
     if(distance>radius) {
-        car.x*=radius/distance;
-        car.z*=radius/distance;
+        x*=radius/distance;
+        z*=radius/distance;
         car.speed*=.45;
     }
+    if(ar&&blocksMove(obstacles,car,x,z,heading,length)) {
+        car.speed=0;
+        return;
+    }
+    car.x=x;
+    car.z=z;
+    car.heading=heading;
     car.roll=(car.roll+car.speed*dt/(.305*scale))%(2*Math.PI);
 }

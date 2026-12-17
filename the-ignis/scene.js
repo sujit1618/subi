@@ -1,3 +1,4 @@
+import {wallFromPlane} from './ar-collisions.mjs';
 import {courses,scenery} from './courses.mjs';
 import * as T from './vendor/three.module.min.js';
 import {GLTFLoader} from './vendor/GLTFLoader.js';
@@ -153,6 +154,73 @@ export function createScene(host,cameraView) {
     const ready=gltfPromise.then(value=>{wheels=value;});
     let ar=false,placed=false,angle=0,hit=null,viewYaw=0;
     const xrContext={session:null,source:null};
+    const obstacleGroup=new T.Group();
+    const obstacleGeometry=new T.BoxGeometry(1,1,1);
+    const obstacleMaterial=new T.MeshBasicMaterial({
+        color:0xffbb70,transparent:true,opacity:.23,depthWrite:false
+    });
+    const walls=new Map(), marked=[];
+    let obstacles=[],aimHit=null,lastScan=-Infinity;
+    scene.add(obstacleGroup);
+
+    function showObstacle(box,mesh=new T.Mesh(obstacleGeometry,obstacleMaterial)) {
+        mesh.position.set(box.x,(box.bottom+box.top)/2,box.z);
+        mesh.rotation.y=Math.atan2(box.sin,box.cos);
+        mesh.scale.set(box.halfWidth*2,box.top-box.bottom,box.halfDepth*2);
+        if(!mesh.parent) obstacleGroup.add(mesh);
+        return mesh;
+    }
+    function clearObstacles() {
+        obstacleGroup.clear();
+        walls.clear();
+        marked.length=0;
+        obstacles=[];
+        aimHit=null;
+        lastScan=-Infinity;
+    }
+    function updateObstacles(frame,time) {
+        if(!placed||!frame||time-lastScan<140) return obstacles;
+        const ref=renderer.xr.getReferenceSpace();
+        if(!ref) return obstacles;
+        lastScan=time;
+        const detected=[];
+        const visible=new Set();
+        const planes=frame.detectedPlanes;
+        const maximumWalls=48;
+        if(planes) for(const plane of planes) {
+            if(detected.length>=maximumWalls) break;
+            if(plane.orientation==='horizontal') continue;
+            const pose=frame.getPose(plane.planeSpace,ref);
+            const box=pose&&wallFromPlane(plane.polygon,pose.transform.matrix,home,angle);
+            if(!box) continue;
+            visible.add(plane);
+            walls.set(plane,showObstacle(box,walls.get(plane)));
+            detected.push(box);
+        }
+        for(const [plane,mesh] of walls) {
+            if(visible.has(plane)) continue;
+            obstacleGroup.remove(mesh);
+            walls.delete(plane);
+        }
+        const hitPose=xrContext.source&&frame.getHitTestResults(xrContext.source)[0]?.getPose(ref);
+        aimHit=hitPose?.transform.position??null;
+        obstacles=[...detected,...marked];
+        return obstacles;
+    }
+    function markObstacle() {
+        if(!aimHit||marked.length>=48) return false;
+        const height=aimHit.y-home.y;
+        const dx=aimHit.x-home.x, dz=aimHit.z-home.z;
+        if(height<-.08||height>.7||Math.hypot(dx,dz)>12) return false;
+        const c=Math.cos(angle), s=Math.sin(angle);
+        const x=dx*c-dz*s,z=dx*s+dz*c;
+        if(marked.some(box=>Math.hypot(box.x-x,box.z-z)<.16)) return true;
+        const box={x,z,bottom:0,top:Math.max(.22,height),halfWidth:.11,halfDepth:.11,cos:1,sin:0};
+        marked.push(box);
+        obstacles.push(box);
+        showObstacle(box);
+        return true;
+    }
     function resize() {
         if(ar) return;
         const w=host.clientWidth,h=host.clientHeight;
@@ -176,6 +244,7 @@ export function createScene(host,cameraView) {
     }
     function mode(enabled) {
         ar=enabled;placed=false;hit=null;
+        clearObstacles();
         course.visible=!ar;body.visible=!ar;contact.visible=!ar;reticle.visible=false;
         scene.background=ar?null:sky;
         scene.fog=ar?null:new T.Fog(sky,35,120);
@@ -209,6 +278,8 @@ export function createScene(host,cameraView) {
         home.copy(reticle.position);
         home.y-=.006;
         angle=viewYaw;
+        obstacleGroup.position.copy(home);
+        obstacleGroup.rotation.y=angle;
         placed=true;
         body.visible=true;
         contact.visible=true;
@@ -217,6 +288,7 @@ export function createScene(host,cameraView) {
     }
     function openPlacement() {
         placed=false;hit=null;
+        clearObstacles();
         body.visible=false;contact.visible=false;reticle.visible=false;
     }
     function render(car,length,dt) {
@@ -259,6 +331,6 @@ export function createScene(host,cameraView) {
         renderer.render(scene,camera);
     }
     setCourse(courses.oval);
-    return {renderer,ready,mode,updateXR,place,openPlacement,render,xrContext,setCourse,
+    return {renderer,ready,mode,updateXR,place,openPlacement,render,xrContext,setCourse,updateObstacles,markObstacle,
             resetCamera(){snap=true;}};
 }
