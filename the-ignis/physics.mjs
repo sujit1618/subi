@@ -1,5 +1,6 @@
 import {MAX_STEERING_GAIN} from './steering-assist.mjs';
 import {courses,roadDistance} from './courses.mjs';
+const AR_DRIVE_RADIUS_METRES=12;
 const climb=(value,target,delta)=>value+Math.max(-delta,Math.min(delta,target-value));
 export function pose(x=-12,z=-11,heading=0) {
     return {x,z,heading,speed:0,steer:0,steeringGain:1,roll:0,reverseHold:0};
@@ -25,7 +26,7 @@ export function step(car,input,dt,{ar=false,length=.25,course=courses.oval,steer
     car.heading+=car.speed*Math.tan(wheelAngle)/(2.44*scale)*dt;
     car.x+=Math.sin(car.heading)*car.speed*dt;
     car.z+=Math.cos(car.heading)*car.speed*dt;
-    const radius=ar?Math.max(1,length*4.8):course.limit;
+    const radius=ar?AR_DRIVE_RADIUS_METRES:course.limit;
     const distance=Math.hypot(car.x,car.z);
     if(distance>radius) {
         car.x*=radius/distance;

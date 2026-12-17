@@ -1,5 +1,5 @@
 import {courses} from './courses.mjs';
-import {pose,step} from './physics.mjs?v=4';
+import {pose,step} from './physics.mjs?v=5';
 import {createScene} from './scene.js?v=6';
 import {createBasic} from './basic.js?v=6';
 import {createSteeringAssist,deviceQuaternion} from './steering-assist.mjs';
